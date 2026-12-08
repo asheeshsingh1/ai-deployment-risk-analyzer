@@ -64,8 +64,10 @@ import type {
         if (err instanceof ApiError) {
             setError(err.message);
         } else if (err instanceof TypeError) {
+            const apiUrl =
+                import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8001";
             setError(
-            "Unable to connect to the API. Make sure the backend is running on http://localhost:8000.",
+            `Unable to connect to the API. Make sure the backend is running on ${apiUrl}.`,
             );
         } else {
             setError(

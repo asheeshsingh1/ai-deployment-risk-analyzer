@@ -30,19 +30,21 @@ function App() {
     }
 
     return (
-        <div className="app">
+        <div className="app-shell">
+            <div className="ambient ambient-one" />
+            <div className="ambient ambient-two" />
             <Header />
 
             <PageContainer>
                 <section className="hero-section">
                     <div>
-                        <p className="section-label">
-                            Deployment intelligence
+                        <p className="eyebrow">
+                            CHANGE SAFETY · DEPLOYMENT INTELLIGENCE
                         </p>
 
                         <h2>
-                            Understand deployment risk before
-                            <span> shipping the change.</span>
+                            Understand deployment risk before{" "}
+                            <span>shipping the change.</span>
                         </h2>
 
                         <p className="hero-description">
