@@ -10,7 +10,7 @@ services:
       POSTGRES_PASSWORD: postgres
 
     ports:
-      - "5432:5432"
+      - "5433:5432"
 
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -35,7 +35,7 @@ services:
       - .env
 
     ports:
-      - "8000:8000"
+      - "8001:8000"
 
     depends_on:
       postgres:
@@ -58,6 +58,9 @@ services:
     image: asheeshsingh01/deployment-risk-analyzer:fe
     container_name: deployment-risk-frontend
     restart: unless-stopped
+
+    environment:
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8001}
 
     ports:
       - "5173:5173"

@@ -42,7 +42,7 @@ git clone https://github.com/asheeshsingh1/ai-deployment-risk-analyzer.git
 
 Change Directory:
 ```bash
-cd deployment-risk-analyzer
+cd ai-deployment-risk-analyzer
 ```
 
 Copy env:
@@ -61,4 +61,11 @@ docker compose up -d
 Access Dashboard/UI:
 ```bash
 http://localhost:5173
+```
+
+Backend API & Health Check (mapped to host port `8001` to avoid conflicting with AI Codebase Assistant on `8000`, and PostgreSQL on host port `5433`):
+```bash
+http://localhost:8001
+http://localhost:8001/health
+http://localhost:8001/docs
 ```
