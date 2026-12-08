@@ -1,0 +1,52 @@
+sequenceDiagram
+    autonumber
+    actor User as User / Frontend UI
+    participant API as FastAPI Router<br>(/api/v1/analysis)
+    participant Parser as SCM URL Parser
+    participant SCM as SCM Provider<br>(GitHub/GitLab REST API)
+    participant Analyzer as Change Analyzer
+    participant DB as PostgreSQL DB
+    participant History as Historical Intelligence
+    participant RiskEngine as Deterministic Risk Engine
+    participant Graph as LangGraph Engine
+    participant LLM as Google Gemini (LLM)
+
+    User->>API: POST /api/v1/analysis { change_request_url }
+    
+    rect rgb(240, 248, 255)
+        note over API,SCM: Step 1: Parse & Fetch PR Diffs
+        API->>Parser: parse(url) -> provider, owner, repo, PR#
+        API->>SCM: get_change_request(owner, repo, PR#)
+        SCM-->>API: CodeChangeRequest (files, diffs, commits)
+    end
+
+    rect rgb(255, 250, 240)
+        note over API,History: Step 2: Analyze Changes & Services
+        API->>Analyzer: analyze(repo, change_request)
+        Analyzer-->>API: ChangeAnalysis (affected services, signals)
+    end
+
+    rect rgb(240, 255, 240)
+        note over API,RiskEngine: Step 3: Historical Query & Deterministic Risk Scoring
+        API->>DB: Query Service records & incidents
+        DB-->>API: Services, Past Incidents, Rollback metrics
+        API->>History: analyze(service_id, window=30d)
+        History-->>API: Historical Intelligence summary
+        API->>RiskEngine: assess(risk_signals, historical_data)
+        RiskEngine-->>API: Deterministic Risk Score (0-100) & Level
+    end
+
+    rect rgb(255, 240, 245)
+        note over API,LLM: Step 4: LangGraph AI Reasoning
+        API->>Graph: invoke({ risk_assessment })
+        Graph->>Graph: Node 1: prepare_context()
+        Graph->>LLM: Node 2: generate_analysis(prompt + context)
+        LLM-->>Graph: AI Explanation & Actionable Recommendation
+        Graph-->>API: Enhanced Risk Assessment
+    end
+
+    rect rgb(245, 245, 245)
+        note over API,User: Step 5: Save & Return
+        API->>DB: Save analysis & report
+        API-->>User: 200 OK JSON (ChangeRequestRiskAssessment)
+    end
