@@ -2,6 +2,7 @@ from enum import Enum
 
 from pydantic import BaseModel, Field
 
+from app.analyzer.schemas import BreakingChange
 from app.history.schemas import HistoricalIntelligence
 from app.scm.schemas import ChangedFile
 
@@ -51,6 +52,8 @@ class ChangeRequestRiskAssessment(BaseModel):
     change_types: list[str]
 
     risk_signals: list[str]
+
+    breaking_changes: list[BreakingChange] = Field(default_factory=list)
 
     files_changed: int
 

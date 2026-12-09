@@ -19,6 +19,7 @@ class GitLabProvider(SCMProvider):
     BASE_URL = "https://gitlab.com/api/v4"
     DEFAULT_TIMEOUT = 15.0
     PAGE_SIZE = 100
+    MAX_PAGES = 30
 
     def __init__(
         self,
@@ -85,7 +86,8 @@ class GitLabProvider(SCMProvider):
 
         if response.status_code == 404:
             raise SCMNotFoundError(
-                "GitLab resource was not found.",
+                "GitLab resource was not found. Verify the project/MR exists "
+                "and that GITLAB_TOKEN has access if the project is private.",
                 provider="gitlab",
                 status_code=response.status_code,
             )
@@ -134,7 +136,7 @@ class GitLabProvider(SCMProvider):
         files: list[ChangedFile] = []
         page = 1
 
-        while True:
+        while page <= self.MAX_PAGES:
             response = self._request(
                 "GET",
                 f"/projects/{project}/merge_requests/{change_number}/changes",
@@ -144,7 +146,14 @@ class GitLabProvider(SCMProvider):
                 },
             )
 
-            payload = response.json()
+            try:
+                payload = response.json()
+            except ValueError as exc:
+                raise SCMRequestError(
+                    "GitLab returned invalid JSON for merge-request changes.",
+                    provider="gitlab",
+                    status_code=response.status_code,
+                ) from exc
 
             if not isinstance(payload, dict):
                 raise SCMRequestError(
@@ -247,7 +256,21 @@ class GitLabProvider(SCMProvider):
             f"/projects/{project}/merge_requests/{change_number}",
         )
 
-        payload = response.json()
+        try:
+            payload = response.json()
+        except ValueError as exc:
+            raise SCMRequestError(
+                "GitLab returned invalid JSON for merge request metadata.",
+                provider="gitlab",
+                status_code=response.status_code,
+            ) from exc
+
+        if not isinstance(payload, dict) or "iid" not in payload:
+            raise SCMRequestError(
+                "GitLab returned an unexpected merge request payload.",
+                provider="gitlab",
+                status_code=response.status_code,
+            )
 
         files = self._get_all_changes(
             owner=owner,

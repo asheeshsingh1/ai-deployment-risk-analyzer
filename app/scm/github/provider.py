@@ -18,6 +18,7 @@ class GitHubProvider(SCMProvider):
     BASE_URL = "https://api.github.com"
     DEFAULT_TIMEOUT = 15.0
     PAGE_SIZE = 100
+    MAX_PAGES = 30
 
     def __init__(
         self,
@@ -88,7 +89,8 @@ class GitHubProvider(SCMProvider):
 
         if response.status_code == 404:
             raise SCMNotFoundError(
-                "GitHub resource was not found.",
+                "GitHub resource was not found. Verify the repository/PR exists "
+                "and that GITHUB_TOKEN has access if the repository is private.",
                 provider="github",
                 status_code=response.status_code,
             )
@@ -135,7 +137,7 @@ class GitHubProvider(SCMProvider):
         files: list[ChangedFile] = []
         page = 1
 
-        while True:
+        while page <= self.MAX_PAGES:
             response = self._request(
                 "GET",
                 f"/repos/{owner}/{repository}/pulls/{change_number}/files",
@@ -145,7 +147,14 @@ class GitHubProvider(SCMProvider):
                 },
             )
 
-            payload = response.json()
+            try:
+                payload = response.json()
+            except ValueError as exc:
+                raise SCMRequestError(
+                    "GitHub returned invalid JSON for changed files.",
+                    provider="github",
+                    status_code=response.status_code,
+                ) from exc
 
             if not isinstance(payload, list):
                 raise SCMRequestError(
@@ -187,7 +196,21 @@ class GitHubProvider(SCMProvider):
             f"/repos/{owner}/{repository}/pulls/{change_number}",
         )
 
-        payload = response.json()
+        try:
+            payload = response.json()
+        except ValueError as exc:
+            raise SCMRequestError(
+                "GitHub returned invalid JSON for pull request metadata.",
+                provider="github",
+                status_code=response.status_code,
+            ) from exc
+
+        if not isinstance(payload, dict) or "number" not in payload:
+            raise SCMRequestError(
+                "GitHub returned an unexpected pull request payload.",
+                provider="github",
+                status_code=response.status_code,
+            )
 
         files = self._get_all_files(
             owner=owner,

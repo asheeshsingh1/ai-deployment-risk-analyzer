@@ -139,6 +139,13 @@ def analyze_change(
             detail=str(exc),
         ) from exc
 
-    except Exception:
+    except Exception as exc:
         db.rollback()
-        raise
+
+        raise HTTPException(
+            status_code=500,
+            detail={
+                "error": "analysis_internal_error",
+                "message": f"Unable to complete deployment risk analysis: {exc}",
+            },
+        ) from exc

@@ -8,6 +8,14 @@ export interface AnalysisRequest {
     score: number;
     }
 
+    export interface BreakingChange {
+    category: string;
+    file_path: string;
+    severity: string;
+    summary: string;
+    evidence: string;
+    }
+
     export interface HistoricalDeploymentHistory {
     total_deployments: number;
     successful_deployments: number;
@@ -60,6 +68,7 @@ export interface AnalysisRequest {
     affected_services: string[];
     change_types: string[];
     risk_signals: string[];
+    breaking_changes?: BreakingChange[];
     files_changed: number;
     lines_added: number;
     lines_deleted: number;

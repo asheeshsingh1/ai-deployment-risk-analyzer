@@ -19,6 +19,15 @@ class RiskSignalRule:
 class RiskEngine:
     SIGNAL_RULES = (
         RiskSignalRule(
+            signal="breaking_change_detected",
+            score=30,
+            name="breaking_change_detected",
+            description=(
+                "Breaking changes were detected in diffs, deleted files, "
+                "public signatures, schemas, or API contracts."
+            ),
+        ),
+        RiskSignalRule(
             signal="potential_breaking_api_change",
             score=25,
             name="potential_breaking_api_change",

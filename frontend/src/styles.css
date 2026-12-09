@@ -1279,6 +1279,126 @@ button {
 }
 
 /* =========================================================
+   Breaking Changes Review
+   ========================================================= */
+
+.breaking-alert-card {
+  margin-bottom: 18px;
+  border-color: rgba(248, 113, 113, 0.42);
+  border-top-color: rgba(248, 113, 113, 0.8);
+}
+
+.breaking-safe-card {
+  margin-bottom: 18px;
+  border-top-color: rgba(70, 207, 164, 0.55);
+}
+
+.breaking-label {
+  color: #fca5a5;
+}
+
+.breaking-pill-danger {
+  padding: 6px 11px;
+  border: 1px solid rgba(248, 113, 113, 0.4);
+  border-radius: 999px;
+  color: #fecaca;
+  background: rgba(153, 27, 27, 0.28);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.breaking-pill-safe {
+  padding: 6px 11px;
+  border: 1px solid rgba(70, 207, 164, 0.35);
+  border-radius: 999px;
+  color: #8ff0cf;
+  background: rgba(34, 157, 119, 0.18);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.breaking-list {
+  display: grid;
+  gap: 12px;
+}
+
+.breaking-item {
+  padding: 14px 16px;
+  border: 1px solid rgba(248, 113, 113, 0.24);
+  border-radius: 11px;
+  background: rgba(10, 16, 30, 0.72);
+  display: grid;
+  gap: 8px;
+}
+
+.breaking-item-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.breaking-severity {
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+.severity-critical {
+  color: #fecaca;
+  background: rgba(185, 28, 28, 0.35);
+  border: 1px solid rgba(248, 113, 113, 0.45);
+}
+
+.severity-high {
+  color: #fed7aa;
+  background: rgba(194, 65, 12, 0.3);
+  border: 1px solid rgba(251, 146, 60, 0.4);
+}
+
+.severity-medium {
+  color: #fde68a;
+  background: rgba(180, 83, 9, 0.25);
+  border: 1px solid rgba(245, 185, 85, 0.35);
+}
+
+.breaking-category {
+  color: #c5cede;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.breaking-file {
+  margin-left: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  color: #a9c4ff;
+}
+
+.breaking-summary {
+  margin: 0 !important;
+  color: #e8edf5 !important;
+  font-size: 13px !important;
+  line-height: 1.55 !important;
+}
+
+.breaking-evidence {
+  margin: 0;
+  padding: 9px 11px;
+  border: 1px solid rgba(151, 168, 194, 0.16);
+  border-radius: 8px;
+  background: #070b15;
+  overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  color: #fca5a5;
+}
+
+/* =========================================================
    Risk Engine Info Tooltip
    ========================================================= */
 

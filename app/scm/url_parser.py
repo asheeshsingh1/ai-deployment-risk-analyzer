@@ -17,33 +17,19 @@ class ParsedChangeRequestUrl:
 class ChangeRequestUrlParser:
     """
     Parses GitHub Pull Request and GitLab Merge Request URLs.
-
-    Supported GitHub format:
-
-        https://github.com/<owner>/<repository>/pull/<number>
-
-    Supported GitLab format:
-
-        https://gitlab.com/<namespace>/<project>/-/merge_requests/<iid>
-
-    GitLab namespaces may contain nested groups:
-
-        https://gitlab.com/company/platform/project/-/merge_requests/42
     """
 
     GITHUB_HOST = "github.com"
     GITLAB_HOST = "gitlab.com"
+    GITHUB_SUB_TABS = {"files", "commits", "checks", "conflicts"}
+    GITLAB_SUB_TABS = {"diffs", "commits", "pipelines", "reports"}
 
     @classmethod
-    def parse(
-        cls,
-        change_request_url: str,
-    ) -> ParsedChangeRequestUrl:
+    def parse(cls, change_request_url: str) -> ParsedChangeRequestUrl:
         if not change_request_url:
             raise ChangeRequestUrlError("Change request URL is required.")
 
         url = change_request_url.strip()
-
         if not url:
             raise ChangeRequestUrlError("Change request URL is required.")
 
@@ -61,15 +47,15 @@ class ChangeRequestUrlParser:
             return cls._parse_gitlab(parsed.path)
 
         raise ChangeRequestUrlError(
-            "Unsupported SCM host. " "Only GitHub and GitLab URLs are supported."
+            "Unsupported SCM host. Only GitHub and GitLab URLs are supported."
         )
 
     @classmethod
-    def _parse_github(
-        cls,
-        path: str,
-    ) -> ParsedChangeRequestUrl:
+    def _parse_github(cls, path: str) -> ParsedChangeRequestUrl:
         parts = cls._path_parts(path)
+
+        if len(parts) == 5 and parts[2] == "pull" and parts[4] in cls.GITHUB_SUB_TABS:
+            parts = parts[:4]
 
         if len(parts) != 4:
             raise ChangeRequestUrlError(
@@ -81,7 +67,7 @@ class ChangeRequestUrlParser:
 
         if resource != "pull":
             raise ChangeRequestUrlError(
-                "Invalid GitHub URL. " "Expected a Pull Request URL."
+                "Invalid GitHub URL. Expected a Pull Request URL."
             )
 
         number = cls._parse_change_number(change_number)
@@ -94,10 +80,7 @@ class ChangeRequestUrlParser:
         )
 
     @classmethod
-    def _parse_gitlab(
-        cls,
-        path: str,
-    ) -> ParsedChangeRequestUrl:
+    def _parse_gitlab(cls, path: str) -> ParsedChangeRequestUrl:
         parts = cls._path_parts(path)
 
         try:
@@ -110,6 +93,13 @@ class ChangeRequestUrlParser:
 
         namespace_parts = parts[:marker_index]
         remaining_parts = parts[marker_index + 1 :]
+
+        if (
+            len(remaining_parts) == 3
+            and remaining_parts[0] == "merge_requests"
+            and remaining_parts[2] in cls.GITLAB_SUB_TABS
+        ):
+            remaining_parts = remaining_parts[:2]
 
         if len(namespace_parts) < 2:
             raise ChangeRequestUrlError(
@@ -127,7 +117,7 @@ class ChangeRequestUrlParser:
 
         if resource != "merge_requests":
             raise ChangeRequestUrlError(
-                "Invalid GitLab URL. " "Expected a Merge Request URL."
+                "Invalid GitLab URL. Expected a Merge Request URL."
             )
 
         number = cls._parse_change_number(change_number)
@@ -147,16 +137,13 @@ class ChangeRequestUrlParser:
         return [part for part in path.strip("/").split("/") if part]
 
     @staticmethod
-    def _parse_change_number(
-        value: str,
-    ) -> int:
+    def _parse_change_number(value: str) -> int:
         if not value.isdigit():
             raise ChangeRequestUrlError(
                 "Change request number must be a positive integer."
             )
 
         number = int(value)
-
         if number <= 0:
             raise ChangeRequestUrlError(
                 "Change request number must be a positive integer."

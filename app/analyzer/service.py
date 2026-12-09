@@ -37,34 +37,23 @@ class ChangeAnalyzer:
             repository_id=repository.id,
         )
 
-        # Explicit service ownership is authoritative.
         if service_paths:
             affected_services: set[str] = set()
 
             for file in change_request.files:
-                file_path = self._normalize_path(
-                    file.filename,
-                )
+                file_path = self._normalize_path(file.filename)
 
                 for service, service_path in service_paths:
-                    prefix = self._normalize_path(
-                        service_path.path_prefix,
-                    )
+                    prefix = self._normalize_path(service_path.path_prefix)
 
                     if not prefix:
                         continue
 
-                    if file_path == prefix or file_path.startswith(
-                        f"{prefix}/",
-                    ):
-                        affected_services.add(
-                            service.name,
-                        )
+                    if file_path == prefix or file_path.startswith(f"{prefix}/"):
+                        affected_services.add(service.name)
 
             return sorted(affected_services), True
 
-        # Repository exists but has no explicit ownership
-        # configuration. Automatically create/discover a service.
         service_registration = self.registry.ensure_service(
             repository_id=repository.id,
             change_request=change_request,
@@ -80,39 +69,36 @@ class ChangeAnalyzer:
     ) -> ChangeAnalysis:
         owner, repo_name = repository.split("/", 1)
 
-        # Automatically register previously unknown repositories.
         self.registry.ensure_repository(
             provider=provider,
             owner=owner,
             repo_name=repo_name,
         )
 
-        (
-            affected_services,
-            repository_found,
-        ) = self._find_affected_services(
+        affected_services, repository_found = self._find_affected_services(
             change_request=change_request,
             provider=provider,
             owner=owner,
             repo_name=repo_name,
         )
 
-        (
-            change_types,
-            risk_signals,
-        ) = self.signal_detector.detect(
+        change_types, risk_signals = self.signal_detector.detect(
             files=change_request.files,
         )
 
-        if not repository_found:
-            risk_signals.append(
-                "repository_not_registered",
-            )
+        breaking_changes = self.signal_detector.detect_breaking_changes(
+            files=change_request.files,
+            title=change_request.title,
+            body=change_request.body,
+        )
 
+        if breaking_changes:
+            risk_signals.append("breaking_change_detected")
+
+        if not repository_found:
+            risk_signals.append("repository_not_registered")
         elif not affected_services:
-            risk_signals.append(
-                "affected_service_not_identified",
-            )
+            risk_signals.append("affected_service_not_identified")
 
         risk_signals = sorted(set(risk_signals))
 
@@ -127,5 +113,6 @@ class ChangeAnalyzer:
             affected_services=affected_services,
             change_types=change_types,
             risk_signals=risk_signals,
+            breaking_changes=breaking_changes,
             service_mapping_status=("mapped" if affected_services else "unmapped"),
         )

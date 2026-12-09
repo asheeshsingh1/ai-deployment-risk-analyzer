@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 
 import AIInsights from "./components/AIInsights";
 import AnalysisForm from "./components/AnalysisForm";
+import BreakingChanges from "./components/BreakingChanges";
 import ChangedFiles from "./components/ChangedFiles";
 import Header from "./components/Header";
 import HistoricalIntelligence from "./components/HistoricalIntelligence";
@@ -292,6 +293,12 @@ function App() {
                                 </div>
 
                                 <RiskSummary analysis={analysis} />
+
+                                <BreakingChanges
+                                    breakingChanges={
+                                        analysis.breaking_changes ?? []
+                                    }
+                                />
 
                                 <div className="results-grid">
                                     {analysis.service_assessments.length > 0 ? (
