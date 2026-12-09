@@ -18,9 +18,9 @@ function BreakingChanges({ breakingChanges }: BreakingChangesProps) {
                 </div>
 
                 <p className="muted-text">
-                    Deterministic diff inspection did not detect removed public
-                    symbols, modified routes, destructive schema operations, or
-                    broken API contracts.
+                    Diff inspection and AI review did not detect removed public
+                    symbols, broken imports, modified routes, destructive schema
+                    operations, or broken API contracts.
                 </p>
             </section>
         );

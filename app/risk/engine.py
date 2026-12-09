@@ -73,6 +73,14 @@ class RiskEngine:
             description=("Runtime configuration is being modified."),
         ),
         RiskSignalRule(
+            signal="entrypoint_or_import_change",
+            score=10,
+            name="entrypoint_or_import_change",
+            description=(
+                "An application entrypoint or module import is being modified."
+            ),
+        ),
+        RiskSignalRule(
             signal="large_change",
             score=10,
             name="large_change",

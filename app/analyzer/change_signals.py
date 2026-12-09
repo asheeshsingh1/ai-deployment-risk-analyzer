@@ -81,6 +81,29 @@ class ChangeSignalDetector:
         ".tfvars",
     )
 
+    ENTRYPOINT_BASENAMES = frozenset(
+        {
+            "main.py",
+            "app.py",
+            "server.py",
+            "wsgi.py",
+            "asgi.py",
+            "index.ts",
+            "index.js",
+            "server.ts",
+            "server.js",
+            "app.ts",
+            "app.js",
+            "main.go",
+            "main.rs",
+        }
+    )
+
+    _IMPORT_CHANGE_RE = re.compile(
+        r"^[+-](?!\+\+|--)\s*(?:from\s+\S+\s+import\s+\S+|import\s+\S+)",
+        re.MULTILINE,
+    )
+
     _REMOVED_ROUTE_RE = re.compile(
         r"^-(?!-)\s*(?:@(?:app|router|bp)\.(?:get|post|put|patch|delete|route)\(|"
         r"(?:app|router|r)\.(?:get|post|put|patch|delete)\(|"
@@ -187,6 +210,15 @@ class ChangeSignalDetector:
     @staticmethod
     def _is_large_change(file: ChangedFile) -> bool:
         return file.changes >= 100
+
+    @classmethod
+    def _is_entrypoint_file(cls, filename: str) -> bool:
+        basename = filename.rsplit("/", 1)[-1]
+        return basename in cls.ENTRYPOINT_BASENAMES
+
+    @classmethod
+    def _has_import_change(cls, patch: str) -> bool:
+        return bool(patch and cls._IMPORT_CHANGE_RE.search(patch))
 
     @classmethod
     def detect_breaking_changes(
@@ -418,6 +450,9 @@ class ChangeSignalDetector:
 
             if cls._is_large_change(file):
                 risk_signals.add("large_file_change")
+
+            if cls._is_entrypoint_file(filename) or cls._has_import_change(patch):
+                risk_signals.add("entrypoint_or_import_change")
 
         if total_changes >= 500:
             risk_signals.add("large_change")

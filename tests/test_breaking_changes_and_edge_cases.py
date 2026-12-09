@@ -2,9 +2,20 @@ import httpx
 import pytest
 
 from app.analyzer.change_signals import ChangeSignalDetector
-from app.graph.nodes import generate_analysis, prepare_context
+from app.graph.nodes import (
+    _apply_ai_review_to_assessment,
+    _parse_sections,
+    generate_analysis,
+    prepare_context,
+)
+from app.graph.schemas import IntelligentPRReviewOutput, ReviewedBreakingChange
 from app.risk.engine import RiskEngine
-from app.risk.schemas import ChangeRequestRiskAssessment, RiskLevel
+from app.risk.schemas import (
+    ChangeRequestRiskAssessment,
+    RiskAssessment,
+    RiskFactor,
+    RiskLevel,
+)
 from app.scm.exceptions import SCMRequestError
 from app.scm.github.provider import GitHubProvider
 from app.scm.schemas import ChangedFile
@@ -203,3 +214,87 @@ def test_github_provider_handles_non_json_payload(monkeypatch):
 
     with pytest.raises(SCMRequestError, match="invalid JSON"):
         provider.get_change_request("owner", "repo", 1)
+
+
+def test_entrypoint_import_signal_and_ai_semantic_review_elevate_score():
+    files = [
+        ChangedFile(
+            filename="app/main.py",
+            status="modified",
+            additions=1,
+            deletions=1,
+            changes=2,
+            patch="-from fastapi import FastAPI\n+from fastapi import FastAPIs\n",
+        )
+    ]
+    _, signals = ChangeSignalDetector.detect(files)
+    assert "entrypoint_or_import_change" in signals
+
+    assessment = ChangeRequestRiskAssessment(
+        repository="asheeshsingh1/ai-codebase-assistant",
+        change_request_number=1,
+        change_request_title="Fix import typo for FastAPI in main.py",
+        affected_services=["app-service"],
+        change_types=[],
+        risk_signals=signals,
+        breaking_changes=[],
+        files_changed=1,
+        lines_added=1,
+        lines_deleted=1,
+        changed_files=files,
+        service_assessments=[
+            RiskAssessment(
+                service="app-service",
+                score=20,
+                level=RiskLevel.LOW,
+                factors=[
+                    RiskFactor(
+                        name="entrypoint_or_import_change",
+                        description="Entrypoint modified",
+                        score=10,
+                    )
+                ],
+                recommendation="Proceed with standard deployment.",
+            )
+        ],
+        overall_score=20,
+        overall_level=RiskLevel.LOW,
+        recommendation="Proceed with standard deployment.",
+        ai_explanation="",
+        ai_recommendation="",
+    )
+
+    review = IntelligentPRReviewOutput(
+        ai_risk_score=90,
+        risk_adjustment_reason=(
+            "Diff introduces invalid import FastAPIs despite claiming a typo fix."
+        ),
+        detected_breaking_changes=[
+            ReviewedBreakingChange(
+                category="breaking_import_change",
+                file_path="app/main.py",
+                severity="critical",
+                summary="Changes valid FastAPI import to non-existent FastAPIs.",
+                evidence=(
+                    "-from fastapi import FastAPI -> +from fastapi import FastAPIs"
+                ),
+            )
+        ],
+        explanation="Fatal startup ImportError introduced in app/main.py.",
+        recommendation="1. Reject PR #1 and restore FastAPI import.",
+    )
+
+    updated = _apply_ai_review_to_assessment(assessment, review)
+    assert updated.overall_score == 90
+    assert updated.overall_level == RiskLevel.CRITICAL
+    assert "breaking_change_detected" in updated.risk_signals
+    assert len(updated.breaking_changes) == 1
+    assert updated.breaking_changes[0].severity == "critical"
+    assert updated.service_assessments[0].score == 90
+    assert "Block the deployment" in updated.recommendation
+
+    expl, rec = _parse_sections(
+        "EXPLANATION:\nDiff breaks startup.\n\nRECOMMENDATION:\n1. Fix import."
+    )
+    assert expl == "Diff breaks startup."
+    assert rec == "1. Fix import."

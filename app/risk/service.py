@@ -105,7 +105,8 @@ class ChangeRequestRiskService:
             }
         )
 
-        return risk_assessment.model_copy(
+        final_assessment = graph_result.get("risk_assessment") or risk_assessment
+        return final_assessment.model_copy(
             update={
                 "ai_explanation": graph_result.get("explanation", ""),
                 "ai_recommendation": graph_result.get("recommendation", ""),
